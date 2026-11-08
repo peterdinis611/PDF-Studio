@@ -8,10 +8,9 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const targets = [
   { dir: "public/js", base: "app", ext: "js", key: "js" },
   { dir: "public/css", base: "app", ext: "css", key: "css" },
-];
+] as const;
 
-/** @type {Record<string, string>} */
-const manifest = {};
+const manifest: Record<string, string> = {};
 
 for (const { dir, base, ext, key } of targets) {
   const absDir = path.join(root, dir);
@@ -65,9 +64,12 @@ const tessDir = path.join(root, "public/js/tesseract");
 fs.mkdirSync(tessDir, { recursive: true });
 for (const [rel, name] of [
   ["node_modules/tesseract.js/dist/worker.min.js", "worker.min.js"],
-  ["node_modules/tesseract.js-core/tesseract-core-simd-lstm.wasm.js", "tesseract-core-simd-lstm.wasm.js"],
+  [
+    "node_modules/tesseract.js-core/tesseract-core-simd-lstm.wasm.js",
+    "tesseract-core-simd-lstm.wasm.js",
+  ],
   ["node_modules/tesseract.js-core/tesseract-core-simd-lstm.wasm", "tesseract-core-simd-lstm.wasm"],
-]) {
+] as const) {
   const src = path.join(root, rel);
   if (fs.existsSync(src)) {
     fs.copyFileSync(src, path.join(tessDir, name));

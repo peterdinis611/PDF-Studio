@@ -79,6 +79,8 @@ export function buildRobotsTxt(origin: string): string {
     "Disallow: /uploads/",
     "Disallow: /audit-logs",
     "Disallow: /health",
+    "Disallow: /404",
+    "Disallow: /500",
     "",
     "User-agent: GPTBot",
     "Allow: /",

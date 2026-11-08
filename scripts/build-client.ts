@@ -1,8 +1,8 @@
 /**
  * Build browser bundles (app.js + export-worker.js).
  * Usage:
- *   node scripts/build-client.mjs
- *   node scripts/build-client.mjs --watch
+ *   tsx scripts/build-client.ts
+ *   tsx scripts/build-client.ts --watch
  */
 import * as esbuild from "esbuild";
 import fs from "node:fs";
@@ -14,7 +14,7 @@ const root = path.resolve(__dirname, "..");
 const stub = path.join(root, "src/client/node-stubs.ts");
 const watch = process.argv.includes("--watch");
 
-const contents = {
+const contents: Record<string, string> = {
   "node:fs": `
 import { fsStub } from ${JSON.stringify(stub)};
 export const readFile = fsStub.readFile;
@@ -67,7 +67,7 @@ contents.os = contents["node:os"];
 contents.url = contents["node:url"];
 contents.crypto = contents["node:crypto"];
 
-const nodeStubPlugin = {
+const nodeStubPlugin: esbuild.Plugin = {
   name: "node-stubs",
   setup(build) {
     build.onResolve({ filter: /^(node:)?(fs|fs\/promises|path|os|module|url|crypto)$/ }, (args) => {
@@ -101,9 +101,12 @@ if (fs.existsSync(pdfJsWorkerSrc)) {
 const tessDir = path.join(root, "public/js/tesseract");
 const tessLangDir = path.join(tessDir, "lang");
 fs.mkdirSync(tessLangDir, { recursive: true });
-const tessCopies = [
+const tessCopies: [string, string][] = [
   ["node_modules/tesseract.js/dist/worker.min.js", "worker.min.js"],
-  ["node_modules/tesseract.js-core/tesseract-core-simd-lstm.wasm.js", "tesseract-core-simd-lstm.wasm.js"],
+  [
+    "node_modules/tesseract.js-core/tesseract-core-simd-lstm.wasm.js",
+    "tesseract-core-simd-lstm.wasm.js",
+  ],
   ["node_modules/tesseract.js-core/tesseract-core-simd-lstm.wasm", "tesseract-core-simd-lstm.wasm"],
 ];
 for (const [rel, name] of tessCopies) {
@@ -113,7 +116,8 @@ for (const [rel, name] of tessCopies) {
 const engGz = path.join(tessLangDir, "eng.traineddata.gz");
 if (!fs.existsSync(engGz)) {
   try {
-    const url = "https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz";
+    const url =
+      "https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz";
     const res = await fetch(url);
     if (res.ok) {
       fs.writeFileSync(engGz, Buffer.from(await res.arrayBuffer()));
@@ -126,7 +130,7 @@ if (!fs.existsSync(engGz)) {
   }
 }
 
-const appOptions = {
+const appOptions: esbuild.BuildOptions = {
   entryPoints: [path.join(root, "src/client/main.ts")],
   bundle: true,
   outfile: path.join(root, "public/js/app.js"),
@@ -136,7 +140,7 @@ const appOptions = {
   logLevel: "info",
 };
 
-const workerOptions = {
+const workerOptions: esbuild.BuildOptions = {
   entryPoints: [path.join(root, "src/client/exportWorker.ts")],
   bundle: true,
   outfile: path.join(root, "public/js/export-worker.js"),

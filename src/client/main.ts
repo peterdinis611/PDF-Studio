@@ -20,6 +20,7 @@ import {
 import {
   blankPage,
   cloneElement,
+  createArrow,
   createEllipse,
   createFormCheck,
   createFormSelect,
@@ -29,6 +30,8 @@ import {
   createLine,
   createMarkup,
   createRect,
+  createSticky,
+  createTable,
   createText,
   defaultDoc,
   elementLabel,
@@ -181,6 +184,9 @@ type Tool =
   | "rect"
   | "ellipse"
   | "line"
+  | "arrow"
+  | "sticky"
+  | "table"
   | "place"
   | "comment"
   | "highlight"
@@ -450,6 +456,7 @@ function pdfEditor() {
     snapEnabled: true,
     canUndo: false,
     canRedo: false,
+    dockMoreOpen: false,
     justInsertedId: null as string | null,
     theme: "dark" as "dark" | "light",
     showSettings: false,
@@ -2404,12 +2411,22 @@ function pdfEditor() {
         el = createText(sx, sy, { fontFamily: this.brand.defaultFont || "Helvetica" });
       else if (this.tool === "rect") el = createRect(sx, sy);
       else if (this.tool === "ellipse") el = createEllipse(sx, sy);
+      else if (this.tool === "arrow") el = createArrow(sx, sy);
+      else if (this.tool === "sticky") el = createSticky(sx, sy);
+      else if (this.tool === "table") el = createTable(sx, sy);
       else if (this.tool === "highlight") el = createMarkup("highlight", sx, sy);
       else if (this.tool === "underline") el = createMarkup("underline", sx, sy);
       else if (this.tool === "strike") el = createMarkup("strike", sx, sy);
       else el = createLine(sx, sy);
 
       this.pushElement(el);
+    },
+
+    setTool(tool: Tool) {
+      this.tool = tool;
+      this.pendingLibraryKind = null;
+      this.placeHint = tool === "comment";
+      this.dockMoreOpen = false;
     },
 
     pushElement(el: PdfElement) {
@@ -4204,6 +4221,10 @@ function pdfEditor() {
       }
 
       if (event.key === "Escape") {
+        if (this.dockMoreOpen) {
+          this.dockMoreOpen = false;
+          return;
+        }
         if (this.showPageSizeMenu) {
           this.showPageSizeMenu = false;
           return;
@@ -4318,16 +4339,16 @@ function pdfEditor() {
         r: "rect",
         o: "ellipse",
         l: "line",
+        a: "arrow",
+        n: "sticky",
+        b: "table",
         h: "highlight",
         u: "underline",
         k: "strike",
+        c: "comment",
       };
       const tool = map[event.key.toLowerCase()];
-      if (tool) {
-        this.tool = tool;
-        this.pendingLibraryKind = null;
-        this.placeHint = false;
-      }
+      if (tool) this.setTool(tool);
     },
 
     async onImageSelected(event: Event) {

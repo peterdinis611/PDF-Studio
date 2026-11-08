@@ -48,7 +48,7 @@ const steps: DriveStep[] = [
     popover: {
       title: "Tool dock",
       description:
-        "Quick tools: Select (V), Text (T), shapes, image, signature. Group, align, and distribute when multiple items are selected.",
+        "Compositor bar: undo, draw, markup, table, pages, zoom, align, and layers. Open ··· for forms, distribute, and rotate.",
       side: "top",
       align: "center",
     },

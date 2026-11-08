@@ -166,7 +166,7 @@ app.get("/404", noStoreHtml, (req, res) => {
 
 app.get("/500", noStoreHtml, (req, res) => {
   res.status(500).render(
-    "error",
+    "500",
     noticeView(siteOrigin(req), "error", {
       path: "/500",
       detail: isProd ? null : "Preview of the server error page.",
@@ -233,7 +233,7 @@ app.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
   }
 
   res.status(code).render(
-    "error",
+    "500",
     noticeView(siteOrigin(req), "error", {
       path: "/500",
       detail: isProd ? null : message,

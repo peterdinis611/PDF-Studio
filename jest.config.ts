@@ -1,5 +1,6 @@
-/** @type {import('jest').Config} */
-const config = {
+import type { Config } from "jest";
+
+const config: Config = {
   testEnvironment: "node",
   roots: ["<rootDir>/src"],
   testMatch: ["**/__tests__/**/*.test.ts"],
@@ -18,7 +19,7 @@ const config = {
   },
   transformIgnorePatterns: ["node_modules/(?!(@tanstack/markdown)/)"],
   clearMocks: true,
-  setupFiles: ["<rootDir>/jest.setup.js"],
+  setupFiles: ["<rootDir>/jest.setup.ts"],
   collectCoverageFrom: [
     "src/shared/**/*.ts",
     "src/client/fonts.ts",
@@ -39,7 +40,7 @@ const config = {
     "src/server/auditAccess.ts",
     "!src/**/*.d.ts",
   ],
-  cache: true
+  cache: true,
 };
 
 export default config;

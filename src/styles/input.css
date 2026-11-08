@@ -508,7 +508,7 @@
 }
 
 @utility tool-dock-scroll {
-  @apply pointer-events-auto max-w-[min(100%,52rem)] overflow-x-auto overscroll-x-contain;
+  @apply pointer-events-auto max-w-[min(100%,72rem)] overflow-x-auto overscroll-x-contain;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
 
@@ -518,16 +518,16 @@
 }
 
 @utility tool-dock-inner {
-  @apply flex w-max items-center gap-0.5 rounded-xl border border-slate-line bg-rail/95 px-1.5 py-1 backdrop-blur-md;
+  @apply flex w-max items-center gap-0.5 rounded-2xl border border-slate-line bg-rail/95 px-1.5 py-1 backdrop-blur-md;
   animation: dock-in 0.35s cubic-bezier(0.22, 1, 0.36, 1);
   box-shadow:
     0 1px 0 rgb(var(--rgb-line) / 0.55),
-    0 10px 28px rgba(0, 0, 0, 0.22);
+    0 12px 32px rgba(0, 0, 0, 0.24);
 
   [data-theme='light'] & {
     box-shadow:
       0 1px 0 rgb(var(--rgb-line) / 0.9),
-      0 8px 24px rgba(28, 24, 18, 0.12);
+      0 10px 28px rgba(28, 24, 18, 0.14);
   }
 }
 
@@ -575,6 +575,30 @@
 
 @utility dock-page-of {
   @apply tabular-nums;
+}
+
+@utility dock-zoom {
+  @apply items-center gap-0 rounded-lg bg-slate-panel/70 px-0.5;
+}
+
+@utility dock-zoom-label {
+  @apply min-w-11 rounded-md px-1 py-1.5 text-center font-mono text-[10px] font-semibold tabular-nums text-slate-muted transition hover:bg-slate-hover hover:text-fg;
+}
+
+@utility dock-more {
+  @apply flex items-center;
+}
+
+@utility dock-more-menu {
+  @apply absolute bottom-[calc(100%+0.55rem)] right-0 z-50 max-h-[min(70vh,24rem)] w-56 overflow-y-auto rounded-xl border border-slate-line bg-rail py-1.5 shadow-page;
+}
+
+@utility dock-more-label {
+  @apply px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-muted;
+}
+
+@utility dock-more-item {
+  @apply flex w-full px-3 py-1.5 text-left text-sm text-fg transition hover:bg-slate-hover disabled:pointer-events-none disabled:opacity-35;
 }
 
 @utility ruler-h {

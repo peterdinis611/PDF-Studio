@@ -511,48 +511,76 @@
       </div>
     </div>
 
-    {{!-- Unified bottom chrome: tools · page · arrange (one bar, Acrobat-like) --}}
+    {{!-- Compositor dock: history · draw · markup · insert · page · zoom · arrange · more --}}
     <div class="tool-dock" data-tour="dock" role="toolbar" aria-label="Editor tools">
       <div class="tool-dock-scroll">
         <div class="tool-dock-inner">
+          <div class="dock-cluster" role="group" aria-label="History">
+            <button type="button" class="dock-btn" :disabled="!canUndo" @click="undo()" title="Undo (⌘Z)" aria-label="Undo">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M9 14l-4-4 4-4m-4 4h11a4 4 0 010 8h-1" /></svg>
+            </button>
+            <button type="button" class="dock-btn" :disabled="!canRedo" @click="redo()" title="Redo (⌘Y)" aria-label="Redo">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M15 14l4-4-4-4m4 4H8a4 4 0 000 8h1" /></svg>
+            </button>
+          </div>
+
+          <span class="dock-sep"></span>
+
           <div class="dock-cluster" role="group" aria-label="Draw">
-            <button type="button" class="dock-btn" :aria-pressed="tool === 'select'" aria-label="Select (V)" @click="tool = 'select'; pendingLibraryKind = null; placeHint = false" title="Select (V)">
+            <button type="button" class="dock-btn" :aria-pressed="tool === 'select'" @click="setTool('select')" title="Select (V)" aria-label="Select (V)">
               <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4l7 16 2.5-6.5L20 11 4 4z" /></svg>
             </button>
-            <button type="button" class="dock-btn" :aria-pressed="tool === 'text'" aria-label="Text (T)" @click="tool = 'text'" title="Text (T)">
+            <button type="button" class="dock-btn" :aria-pressed="tool === 'text'" @click="setTool('text')" title="Text (T)" aria-label="Text (T)">
               <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7V5h16v2M12 5v14m-4 0h8" /></svg>
             </button>
-            <button type="button" class="dock-btn" :aria-pressed="tool === 'rect'" aria-label="Rectangle (R)" @click="tool = 'rect'" title="Rectangle (R)">
+            <button type="button" class="dock-btn" :aria-pressed="tool === 'rect'" @click="setTool('rect')" title="Rectangle (R)" aria-label="Rectangle (R)">
               <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><rect x="5" y="6" width="14" height="12" rx="1" /></svg>
             </button>
-            <button type="button" class="dock-btn hidden xs:flex sm:flex" :aria-pressed="tool === 'ellipse'" aria-label="Ellipse (O)" @click="tool = 'ellipse'" title="Ellipse (O)">
+            <button type="button" class="dock-btn hidden sm:flex" :aria-pressed="tool === 'ellipse'" @click="setTool('ellipse')" title="Ellipse (O)" aria-label="Ellipse (O)">
               <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><ellipse cx="12" cy="12" rx="8" ry="6" /></svg>
             </button>
-            <button type="button" class="dock-btn" :aria-pressed="tool === 'line'" aria-label="Line (L)" @click="tool = 'line'" title="Line (L)">
+            <button type="button" class="dock-btn" :aria-pressed="tool === 'line'" @click="setTool('line')" title="Line (L)" aria-label="Line (L)">
               <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" d="M5 19L19 5" /></svg>
+            </button>
+            <button type="button" class="dock-btn" :aria-pressed="tool === 'arrow'" @click="setTool('arrow')" title="Arrow (A)" aria-label="Arrow (A)">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h12m0 0l-4-4m4 4l-4 4" /></svg>
             </button>
           </div>
 
           <span class="dock-sep"></span>
 
           <div class="dock-cluster" role="group" aria-label="Markup">
-            <button type="button" class="dock-btn" :aria-pressed="tool === 'highlight'" aria-label="Highlight (H)" @click="tool = 'highlight'" title="Highlight (H)">
+            <button type="button" class="dock-btn" :aria-pressed="tool === 'highlight'" @click="setTool('highlight')" title="Highlight (H)" aria-label="Highlight (H)">
               <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M4 17h16M7 17V8l5-3 5 3v9" /><path stroke-linecap="round" d="M4 20h16" stroke="#facc15" stroke-width="2.5" /></svg>
             </button>
-            <button type="button" class="dock-btn" :aria-pressed="tool === 'underline'" aria-label="Underline (U)" @click="tool = 'underline'" title="Underline (U)">
+            <button type="button" class="dock-btn hidden sm:flex" :aria-pressed="tool === 'underline'" @click="setTool('underline')" title="Underline (U)" aria-label="Underline (U)">
               <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" d="M7 5v8a5 5 0 0010 0V5M5 19h14" /></svg>
             </button>
-            <button type="button" class="dock-btn" :aria-pressed="tool === 'strike'" aria-label="Strikethrough" @click="tool = 'strike'" title="Strikethrough">
+            <button type="button" class="dock-btn hidden md:flex" :aria-pressed="tool === 'strike'" @click="setTool('strike')" title="Strikethrough (K)" aria-label="Strikethrough">
               <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" d="M6 12h12M8 7h8v3M8 17h8v-3" /></svg>
             </button>
-            <button type="button" class="dock-btn" aria-label="Image" @click="$refs.imageInput.click()" title="Image">
+            <button type="button" class="dock-btn" :aria-pressed="tool === 'sticky'" @click="setTool('sticky')" title="Sticky note (N)" aria-label="Sticky note">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M7 4h8l5 5v11H7V4z" /><path stroke-linecap="round" d="M15 4v5h5" /></svg>
+            </button>
+            <button type="button" class="dock-btn" :aria-pressed="tool === 'comment'" @click="setTool('comment')" title="Comment (C)" aria-label="Comment">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h8M8 14h5M21 12a9 9 0 11-3.2-6.8L21 5v7z" /></svg>
+            </button>
+          </div>
+
+          <span class="dock-sep"></span>
+
+          <div class="dock-cluster" role="group" aria-label="Insert">
+            <button type="button" class="dock-btn" @click="$refs.imageInput.click()" title="Image" aria-label="Image">
               <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.5-4.5a2 2 0 012.8 0L16 16m-2-2l1.5-1.5a2 2 0 012.8 0L20 14M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
             </button>
-            <button type="button" class="dock-btn" aria-label="Sign PDF" @click="openSignatureModal()" title="Sign PDF">
+            <button type="button" class="dock-btn" @click="openSignatureModal()" title="Sign PDF" aria-label="Sign PDF">
               <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536M4 20l4.5-1L19 8.5a2.5 2.5 0 00-3.5-3.5L5 15.5 4 20z" /></svg>
             </button>
-            <button type="button" class="dock-btn" :aria-pressed="tool === 'comment'" aria-label="Comment" @click="tool = 'comment'; placeHint = true" title="Comment">
-              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h8M8 14h5M21 12a9 9 0 11-3.2-6.8L21 5v7z" /></svg>
+            <button type="button" class="dock-btn" :aria-pressed="tool === 'table'" @click="setTool('table')" title="Table (B)" aria-label="Table">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5h16v14H4V5zm0 4h16M4 13h16M10 9v10" /></svg>
+            </button>
+            <button type="button" class="dock-btn hidden lg:flex" @click="insertFormField('formText')" title="Form text field" aria-label="Form text field">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14v8H5V8zm3 2v4m8-4v4" /></svg>
             </button>
           </div>
 
@@ -578,34 +606,111 @@
             <button type="button" class="dock-btn" @click="nextPage()" :disabled="activePageIndex >= doc.pages.length - 1" title="Next page" aria-label="Next page">
               <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
             </button>
+            <button type="button" class="dock-btn hidden sm:flex" @click="addPage()" title="Add page" aria-label="Add page">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14" /></svg>
+            </button>
+          </div>
+
+          <span class="dock-sep hidden sm:block"></span>
+
+          <div class="dock-zoom hidden sm:flex" role="group" aria-label="Zoom">
+            <button type="button" class="dock-btn" @click="zoomOut()" title="Zoom out (−)" aria-label="Zoom out">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" d="M5 12h14" /></svg>
+            </button>
+            <button type="button" class="dock-zoom-label" @click="fitPage()" title="Fit page (⌘0)" x-text="Math.round(zoom * 100) + '%'"></button>
+            <button type="button" class="dock-btn" @click="zoomIn()" title="Zoom in (+)" aria-label="Zoom in">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" d="M12 5v14M5 12h14" /></svg>
+            </button>
           </div>
 
           <span class="dock-sep"></span>
 
           <div class="dock-cluster" role="group" aria-label="Selection">
-            <button type="button" class="dock-btn" aria-label="Duplicate" @click="duplicateSelected()" :disabled="!selected" title="Duplicate (⌘D)">
+            <button type="button" class="dock-btn" @click="duplicateSelected()" :disabled="!selectedIds.length" title="Duplicate (⌘D)" aria-label="Duplicate">
               <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><rect x="8" y="8" width="11" height="11" rx="1" /><path stroke-linecap="round" d="M6 16V6a1 1 0 011-1h10" /></svg>
             </button>
-            <button type="button" class="dock-btn hidden sm:flex" aria-label="Lock" @click="toggleLock()" :disabled="!selected" title="Lock">
+            <button type="button" class="dock-btn hidden md:flex" @click="groupSelected()" :disabled="selectedIds.length < 2" title="Group (⌘G)" aria-label="Group">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M5 8h6v6H5V8zm8 2h6v6h-6v-6zM9 14v5h6" /></svg>
+            </button>
+            <button type="button" class="dock-btn hidden sm:flex" @click="toggleLock()" :disabled="!selected" :aria-pressed="!!selected?.locked" title="Lock" aria-label="Lock">
               <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M8 11V8a4 4 0 118 0v3m-9 0h10v8H7v-8z" /></svg>
             </button>
-            <button type="button" class="dock-btn dock-danger" aria-label="Delete" @click="deleteSelected()" :disabled="!selected" title="Delete">
+            <button type="button" class="dock-btn dock-danger" @click="deleteSelected()" :disabled="!selectedIds.length" title="Delete" aria-label="Delete">
               <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M6 7h12M9 7V5h6v2m-8 0l1 12h8l1-12" /></svg>
             </button>
           </div>
 
-          <span class="dock-sep hidden md:block"></span>
+          <span class="dock-sep hidden lg:block"></span>
 
-          <div class="dock-cluster hidden md:flex" role="group" aria-label="Align">
-            <button type="button" class="dock-btn" @click="alignSelected('left')" :disabled="!selected" title="Align left">
+          <div class="dock-cluster hidden lg:flex" role="group" aria-label="Align">
+            <button type="button" class="dock-btn" @click="alignSelected('left')" :disabled="!selectedIds.length" title="Align left">
               <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" d="M4 4v16M8 8h8M8 12h12M8 16h6" /></svg>
             </button>
-            <button type="button" class="dock-btn" @click="alignSelected('center')" :disabled="!selected" title="Align center">
+            <button type="button" class="dock-btn" @click="alignSelected('center')" :disabled="!selectedIds.length" title="Align center">
               <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" d="M12 4v16M7 8h10M5 12h14M8 16h8" /></svg>
             </button>
-            <button type="button" class="dock-btn" @click="alignSelected('right')" :disabled="!selected" title="Align right">
+            <button type="button" class="dock-btn" @click="alignSelected('right')" :disabled="!selectedIds.length" title="Align right">
               <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" d="M20 4v16M8 8h8M4 12h12M10 16h6" /></svg>
             </button>
+            <button type="button" class="dock-btn" @click="alignSelected('top')" :disabled="!selectedIds.length" title="Align top">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" d="M4 4h16M8 8v8M12 8v12M16 8v6" /></svg>
+            </button>
+            <button type="button" class="dock-btn" @click="alignSelected('middle')" :disabled="!selectedIds.length" title="Align middle">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" d="M4 12h16M8 6v12M12 4v16M16 8v8" /></svg>
+            </button>
+            <button type="button" class="dock-btn" @click="bringToFront()" :disabled="!selectedIds.length" title="Bring to front">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19V5m0 0l-4 4m4-4l4 4" /></svg>
+            </button>
+            <button type="button" class="dock-btn" @click="sendToBack()" :disabled="!selectedIds.length" title="Send to back">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m0 0l-4-4m4 4l4-4" /></svg>
+            </button>
+          </div>
+
+          <span class="dock-sep"></span>
+
+          <div class="dock-more relative" role="group" aria-label="More tools">
+            <button
+              type="button"
+              class="dock-btn"
+              :aria-pressed="dockMoreOpen"
+              :aria-expanded="dockMoreOpen"
+              @click="dockMoreOpen = !dockMoreOpen"
+              title="More tools"
+              aria-label="More tools"
+            >
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" d="M6 12h.01M12 12h.01M18 12h.01" /></svg>
+            </button>
+            <div
+              x-show="dockMoreOpen"
+              x-cloak
+              x-transition.opacity.duration.120ms
+              @click.outside="dockMoreOpen = false"
+              class="dock-more-menu"
+              role="menu"
+            >
+              <p class="dock-more-label">Insert</p>
+              <button type="button" class="dock-more-item" role="menuitem" @click="dockMoreOpen = false; insertFormField('formText')">Text field</button>
+              <button type="button" class="dock-more-item" role="menuitem" @click="dockMoreOpen = false; insertFormField('formCheck')">Checkbox</button>
+              <button type="button" class="dock-more-item" role="menuitem" @click="dockMoreOpen = false; insertFormField('formSelect')">Dropdown</button>
+              <button type="button" class="dock-more-item sm:hidden" role="menuitem" @click="dockMoreOpen = false; addPage()">Add page</button>
+
+              <p class="dock-more-label">Arrange</p>
+              <button type="button" class="dock-more-item" role="menuitem" :disabled="selectedIds.length < 2" @click="dockMoreOpen = false; groupSelected()">Group (⌘G)</button>
+              <button type="button" class="dock-more-item" role="menuitem" :disabled="!selectedIds.length" @click="dockMoreOpen = false; ungroupSelected()">Ungroup (⌘⇧G)</button>
+              <button type="button" class="dock-more-item" role="menuitem" :disabled="selectedIds.length < 3" @click="dockMoreOpen = false; distributeSelected('horizontal')">Distribute horizontally</button>
+              <button type="button" class="dock-more-item" role="menuitem" :disabled="selectedIds.length < 3" @click="dockMoreOpen = false; distributeSelected('vertical')">Distribute vertically</button>
+              <button type="button" class="dock-more-item" role="menuitem" :disabled="!selectedIds.length" @click="dockMoreOpen = false; alignSelected('bottom')">Align bottom</button>
+              <button type="button" class="dock-more-item" role="menuitem" :disabled="!selectedIds.length" @click="dockMoreOpen = false; bringForward()">Bring forward</button>
+              <button type="button" class="dock-more-item" role="menuitem" :disabled="!selectedIds.length" @click="dockMoreOpen = false; sendBackward()">Send backward</button>
+
+              <p class="dock-more-label">Page &amp; view</p>
+              <button type="button" class="dock-more-item" role="menuitem" @click="dockMoreOpen = false; rotateActivePage(90)">Rotate page 90°</button>
+              <button type="button" class="dock-more-item" role="menuitem" @click="dockMoreOpen = false; fitWidth()">Fit width</button>
+              <button type="button" class="dock-more-item" role="menuitem" @click="dockMoreOpen = false; fitPage()">Fit page</button>
+              <button type="button" class="dock-more-item" role="menuitem" @click="dockMoreOpen = false; setTool('ellipse')">Ellipse (O)</button>
+              <button type="button" class="dock-more-item" role="menuitem" @click="dockMoreOpen = false; setTool('underline')">Underline (U)</button>
+              <button type="button" class="dock-more-item" role="menuitem" @click="dockMoreOpen = false; setTool('strike')">Strikethrough (K)</button>
+            </div>
           </div>
         </div>
       </div>

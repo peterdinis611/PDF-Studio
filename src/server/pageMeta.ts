@@ -32,7 +32,7 @@ export type SeoContext = {
   jsonLd: string;
 };
 
-/** Rendered from the masthead — see scripts/build-og.mjs. */
+/** Rendered from the masthead — see scripts/build-og.ts. */
 const OG_IMAGE = "/public/og.png";
 
 const DEFAULT_KEYWORDS =

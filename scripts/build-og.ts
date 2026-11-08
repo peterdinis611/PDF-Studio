@@ -5,7 +5,7 @@
  * committed, so it only needs re-running when the masthead design changes.
  * Puppeteer is deliberately not a dependency — install it just for the run:
  *
- *   npm i -D puppeteer && node scripts/build-og.mjs && npm uninstall puppeteer
+ *   npm i -D puppeteer && tsx scripts/build-og.ts && npm uninstall puppeteer
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -15,17 +15,35 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const fontsDir = path.join(root, "public/fonts");
 const out = path.join(root, "public/og.png");
 
-let puppeteer;
+type PuppeteerModule = {
+  default: {
+    launch: (opts: { headless: boolean | "shell" | "new" }) => Promise<{
+      newPage: () => Promise<{
+        setViewport: (v: {
+          width: number;
+          height: number;
+          deviceScaleFactor: number;
+        }) => Promise<void>;
+        setContent: (html: string, opts: { waitUntil: string }) => Promise<void>;
+        evaluate: <T>(fn: () => T | Promise<T>) => Promise<T>;
+        screenshot: (opts: { path: string }) => Promise<Buffer>;
+      }>;
+      close: () => Promise<void>;
+    }>;
+  };
+};
+
+let puppeteer: PuppeteerModule["default"];
 try {
-  ({ default: puppeteer } = await import("puppeteer"));
+  ({ default: puppeteer } = (await import("puppeteer")) as PuppeteerModule);
 } catch {
   console.error(
-    "puppeteer is not installed. Run:\n  npm i -D puppeteer && node scripts/build-og.mjs && npm uninstall puppeteer",
+    "puppeteer is not installed. Run:\n  npm i -D puppeteer && tsx scripts/build-og.ts && npm uninstall puppeteer",
   );
   process.exit(1);
 }
 
-const fontUrl = (name) => pathToFileURL(path.join(fontsDir, name)).href;
+const fontUrl = (name: string): string => pathToFileURL(path.join(fontsDir, name)).href;
 
 for (const f of [
   "bodoni-moda-latin-standard-normal.woff2",

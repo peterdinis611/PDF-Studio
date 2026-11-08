@@ -21,7 +21,7 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY package.json package-lock.json ./
 COPY tsconfig.server.json tsconfig.client.json ./
-COPY postcss.config.js ./
+COPY postcss.config.ts ./
 COPY scripts ./scripts
 COPY src ./src
 COPY views ./views

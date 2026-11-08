@@ -48,7 +48,7 @@ It is committed and **not** part of `npm run build`. Regenerate it only when the
 masthead design changes:
 
 ```bash
-npm i -D puppeteer && node scripts/build-og.mjs && npm uninstall puppeteer
+npm i -D puppeteer && npm run build:og && npm uninstall puppeteer
 ```
 
 ## Production deploy
