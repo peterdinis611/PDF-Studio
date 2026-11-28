@@ -15,6 +15,8 @@ export function securityHeaders(req: Request, res: Response, next: NextFunction)
   }
 
   // CSP: no script 'unsafe-inline' (theme boot is an external file).
+  // Alpine's expression evaluator needs 'unsafe-eval' (new Function); keep
+  // 'unsafe-inline' out so injected <script> tags still fail.
   // style-src keeps 'unsafe-inline' for TipTap / Alpine style bindings.
   const csp = [
     "default-src 'self'",
@@ -28,7 +30,7 @@ export function securityHeaders(req: Request, res: Response, next: NextFunction)
     "worker-src 'self' blob:",
     "child-src 'self' blob:",
     "connect-src 'self'",
-    "script-src 'self'",
+    "script-src 'self' 'unsafe-eval'",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   ];
   if (process.env.NODE_ENV === "production" || proto === "https") {

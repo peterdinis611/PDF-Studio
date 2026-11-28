@@ -2,11 +2,15 @@
 
 Online PDF builder — design multi-page documents in the browser, then export a real PDF. No account required.
 
+**Repo:** [github.com/peterdinis611/PDF-Studio](https://github.com/peterdinis611/PDF-Studio)
+
 ## Stack
 
 - Express.js + TypeScript
 - Handlebars + Tailwind CSS + Alpine.js
 - pdf-lib (export / import)
+
+CSP keeps `script-src 'self' 'unsafe-eval'` (Alpine evaluates `@click` / `x-data` via `new Function`) and still omits `'unsafe-inline'` so injected `<script>` tags are blocked.
 
 ## Local development
 
@@ -92,7 +96,7 @@ Then open [http://localhost:3847](http://localhost:3847).
 1. Push this repo to GitHub (already connected if using `origin`).
 2. Go to [railway.app/new](https://railway.app/new) → **Deploy from GitHub repo** → select `PDF-Studio`.
 3. Railway will use the included `Dockerfile` + `railway.toml`.
-4. After the first deploy, open **Settings → Networking → Generate Domain**.
+4. After the first deploy, open **Settings → Networking → Generate Domain**, then set `SITE_URL` to that URL and add the same link under the repo badge at the top of this README.
 5. Health check path is `/health` (configured in `railway.toml`).
 
 No extra env vars are required (`PORT` is injected by Railway). Optional: set `NODE_ENV=production` (already the default in the Docker image).
