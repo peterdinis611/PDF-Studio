@@ -11,8 +11,10 @@ FROM node:${NODE_VERSION}-alpine AS deps
 WORKDIR /app
 
 COPY package.json package-lock.json ./
-RUN --mount=type=cache,target=/root/.npm \
-    npm ci --no-audit --no-fund
+# Railway requires cache mounts as: id=s/<service-id>-/root/.npm
+# Without a hardcoded service UUID the mount fails validation — plain npm ci is fine.
+# To restore caching: RUN --mount=type=cache,id=s/<SERVICE_ID>-/root/.npm,target=/root/.npm npm ci …
+RUN npm ci --no-audit --no-fund
 
 # ── build: compile server + client assets ────────────────────────────────────
 FROM node:${NODE_VERSION}-alpine AS build
