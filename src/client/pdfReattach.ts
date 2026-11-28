@@ -7,7 +7,7 @@ export async function reattachPdfSession(
   expectedPageCount: number,
 ): Promise<{ pageCount: number; name: string }> {
   const bytes = new Uint8Array(await file.arrayBuffer());
-  const src = await PDFDocument.load(bytes, { ignoreEncryption: true });
+  const src = await PDFDocument.load(bytes, { ignoreEncryption: false });
   const pageCount = src.getPageCount();
   if (!pageCount) throw new Error("PDF has no pages");
   if (pageCount !== expectedPageCount) {

@@ -62,6 +62,17 @@ import {
 
 export { substituteTokens };
 
+/** Per-export session scope (stack-safe under concurrent awaits on one thread). */
+const exportSessionStack: Array<string | undefined> = [];
+
+function exportSessionId(): string | undefined {
+  return exportSessionStack[exportSessionStack.length - 1];
+}
+
+function resolveSessionUpload(src: string): string | null {
+  return resolveUploadPath(src, exportSessionId());
+}
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "../../..");
 
@@ -123,7 +134,7 @@ async function loadFonts(
   customFonts?: { id: string; name: string; url: string }[],
 ): Promise<Fonts> {
   const google = await embedGoogleFonts(doc, needs);
-  const custom = await embedCustomFonts(doc, customFonts, needs, resolveUploadPath);
+  const custom = await embedCustomFonts(doc, customFonts, needs, resolveSessionUpload);
   return {
     helvetica: await doc.embedFont(StandardFonts.Helvetica),
     helveticaBold: await doc.embedFont(StandardFonts.HelveticaBold),
@@ -825,23 +836,8 @@ async function loadImageBytes(src: string): Promise<{ bytes: Uint8Array; isJpg: 
     }
   }
 
-  // Browser / isomorphic: fetch session uploads and remote URLs
-  if (src.startsWith("/uploads/") || src.startsWith("http://") || src.startsWith("https://")) {
-    try {
-      if (typeof fetch !== "undefined") {
-        const res = await fetch(src);
-        if (res.ok) {
-          const bytes = new Uint8Array(await res.arrayBuffer());
-          const isJpg = /jpe?g/i.test(res.headers.get("content-type") || src);
-          return { bytes, isJpg };
-        }
-      }
-    } catch {
-      /* fall through to disk */
-    }
-  }
-
-  const filePath = resolveUploadPath(src);
+  // No arbitrary http(s) fetch (SSRF). Session uploads are read from disk only.
+  const filePath = resolveSessionUpload(src);
   if (!filePath) return null;
   try {
     const bytes = await fs.readFile(filePath);
@@ -1216,7 +1212,21 @@ async function drawElement(
   }
 }
 
-export async function exportPdf(payload: ExportPayload): Promise<Uint8Array> {
+export type ExportOptions = { sessionId?: string };
+
+export async function exportPdf(
+  payload: ExportPayload,
+  options: ExportOptions = {},
+): Promise<Uint8Array> {
+  exportSessionStack.push(options.sessionId);
+  try {
+    return await exportPdfInner(payload);
+  } finally {
+    exportSessionStack.pop();
+  }
+}
+
+async function exportPdfInner(payload: ExportPayload): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   const fonts = await loadFonts(doc, collectFontNeeds(payload), payload.customFonts);
   const size = PAGE_SIZES[payload.pageSize] ?? PAGE_SIZES.a4;
@@ -1239,18 +1249,26 @@ export async function exportPdf(payload: ExportPayload): Promise<Uint8Array> {
   if (payload.importedPdfData) {
     try {
       const bytes = base64ToBytes(payload.importedPdfData);
-      sourcePdf = await PDFDocument.load(bytes, { ignoreEncryption: true });
-    } catch {
+      sourcePdf = await PDFDocument.load(bytes, { ignoreEncryption: false });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "";
+      if (/encrypt|password/i.test(msg)) {
+        throw new Error("Imported PDF is password-protected. Remove the password and try again.");
+      }
       sourcePdf = null;
     }
   } else if (payload.importedPdf?.url) {
     // Legacy path for older docs that still point at a temp upload URL
-    const srcPath = resolveUploadPath(payload.importedPdf.url);
+    const srcPath = resolveSessionUpload(payload.importedPdf.url);
     if (srcPath) {
       try {
         const bytes = await fs.readFile(srcPath);
-        sourcePdf = await PDFDocument.load(bytes, { ignoreEncryption: true });
-      } catch {
+        sourcePdf = await PDFDocument.load(bytes, { ignoreEncryption: false });
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "";
+        if (/encrypt|password/i.test(msg)) {
+          throw new Error("Imported PDF is password-protected. Remove the password and try again.");
+        }
         sourcePdf = null;
       }
     }

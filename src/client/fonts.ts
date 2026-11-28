@@ -67,8 +67,17 @@ export function googleFontsStylesheetUrl(googleFamily: string): string {
   return `https://fonts.googleapis.com/css2?family=${param}:ital,wght@0,400;0,700;1,400;1,700&display=swap`;
 }
 
+function googleFontsCssAllowed(): boolean {
+  if (typeof document === "undefined") return true;
+  const meta = document.querySelector('meta[name="pdf-studio-google-fonts"]');
+  const flag = meta?.getAttribute("content");
+  if (flag === "0" || flag === "false" || flag === "off") return false;
+  return true;
+}
+
 export function ensureGoogleFontStylesheet(googleFamily: string): void {
   if (typeof document === "undefined") return;
+  if (!googleFontsCssAllowed()) return;
   const href = googleFontsStylesheetUrl(googleFamily);
   const marker = googleFamily.toLowerCase();
   const existing = Array.from(document.querySelectorAll("link[data-google-font]")).find(

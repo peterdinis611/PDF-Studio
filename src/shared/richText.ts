@@ -206,10 +206,4 @@ function decodeEntities(s: string): string {
     .replace(/&quot;/g, '"');
 }
 
-/** Allow TipTap-safe tags for canvas preview. */
-export function sanitizeRichHtml(html: string): string {
-  return (html || "")
-    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, "")
-    .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
-    .replace(/javascript:/gi, "");
-}
+export { sanitizeRichHtml } from "./security.js";

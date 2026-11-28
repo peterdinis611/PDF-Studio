@@ -1,0 +1,37 @@
+<main class="min-h-full flex items-center justify-center px-6 py-16">
+  <section class="w-full max-w-md">
+    <p class="text-sm uppercase tracking-[0.2em] text-[color:var(--ink-muted)] mb-3">PDF Studio</p>
+    <h1 class="font-display text-3xl mb-2">Unlock access</h1>
+    <p class="text-[color:var(--ink-muted)] mb-8 text-sm leading-relaxed">
+      This deployment requires an access token before the editor and APIs can be used.
+    </p>
+
+    <form
+      id="unlock-form"
+      class="space-y-4"
+      autocomplete="off"
+      data-next="{{next}}"
+    >
+      <label class="block text-sm">
+        <span class="block mb-1.5 text-[color:var(--ink-muted)]">Access token</span>
+        <input
+          id="unlock-token"
+          name="token"
+          type="password"
+          required
+          autofocus
+          class="w-full rounded-md border border-[color:var(--hairline)] bg-[color:var(--paper)] px-3 py-2.5 text-base outline-none focus:border-[color:var(--accent)]"
+        />
+      </label>
+      <p id="unlock-error" class="text-sm text-[color:var(--accent)] hidden" role="alert"></p>
+      <button
+        type="submit"
+        class="w-full rounded-md bg-[color:var(--accent)] text-white py-2.5 text-sm font-medium tracking-wide hover:opacity-90 transition"
+      >
+        Continue
+      </button>
+    </form>
+  </section>
+</main>
+
+<script src="/public/js/unlock.js"></script>

@@ -89,10 +89,7 @@ googleFontsRouter.get("/", async (req, res) => {
   try {
     const q = typeof req.query.q === "string" ? req.query.q : "";
     const result = await listGoogleFonts(q);
-    res.json({
-      ...result,
-      apiConfigured: Boolean(process.env.GOOGLE_FONTS_API_KEY?.trim()),
-    });
+    res.json(result);
   } catch (err) {
     audit("error", "fonts.google.fail", "Google fonts list failed", {
       sessionId: req.sessionId,

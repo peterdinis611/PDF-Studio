@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express, { type NextFunction, type Request, type Response } from "express";
@@ -6,11 +7,20 @@ import { pinoHttp } from "pino-http";
 import { getAssetUrls, publicCacheControl } from "./assets.js";
 import { audit, requestContext } from "./audit.js";
 import { auditTokenConfigured, requireAuditAccess } from "./auditAccess.js";
+import { appAccessConfigured, requireAppAccess } from "./appAccess.js";
 import { logger } from "./logger.js";
 import { currentEdition, noticeView, seo } from "./pageMeta.js";
+import { rateLimit } from "./rateLimit.js";
 import { apiRouter } from "./routes/api.js";
-import { pruneExpiredUploads, sessionMiddleware, uploadsRoot } from "./session.js";
+import { securityHeaders } from "./securityHeaders.js";
+import {
+  isSessionUploadUrl,
+  pruneExpiredUploads,
+  sessionMiddleware,
+  sessionUploadsDir,
+} from "./session.js";
 import { buildRobotsTxt, buildSitemapXml } from "./sitemap.js";
+import { isValidSessionId } from "../shared/session.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -19,10 +29,15 @@ const isProd = process.env.NODE_ENV === "production";
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3847;
-const HOST = process.env.HOST || "0.0.0.0";
+/** Default loopback — set HOST=0.0.0.0 explicitly to listen on all interfaces. */
+const HOST = process.env.HOST || "127.0.0.1";
 
-if (isProd) {
+/** Only trust X-Forwarded-* when explicitly enabled (misconfig → spoofed IP / Host). */
+const trustProxyRaw = process.env.TRUST_PROXY?.trim();
+if (trustProxyRaw === "1" || trustProxyRaw?.toLowerCase() === "true") {
   app.set("trust proxy", 1);
+} else if (trustProxyRaw && /^\d+$/.test(trustProxyRaw)) {
+  app.set("trust proxy", Number(trustProxyRaw));
 }
 
 pruneExpiredUploads();
@@ -39,6 +54,8 @@ app.engine(
 );
 app.set("view engine", "hbs");
 app.set("views", path.join(root, "views"));
+
+app.use(securityHeaders);
 
 app.use(
   pinoHttp({
@@ -57,9 +74,23 @@ app.use(
   }),
 );
 
-app.use(express.json({ limit: "40mb" }));
-app.use(express.urlencoded({ extended: true, limit: "40mb" }));
+function isExportPath(req: Request): boolean {
+  return req.method === "POST" && (req.path === "/api/export" || req.originalUrl.startsWith("/api/export"));
+}
+
+// Keep default JSON small; /api/export applies its own capped parser.
+app.use((req, res, next) => {
+  if (isExportPath(req)) return next();
+  return express.json({ limit: "1mb" })(req, res, next);
+});
+app.use((req, res, next) => {
+  if (isExportPath(req)) return next();
+  return express.urlencoded({ extended: true, limit: "1mb" })(req, res, next);
+});
+
 app.use(sessionMiddleware);
+app.use(rateLimit({ name: "global", limit: 300, windowMs: 60_000 }));
+app.use(requireAppAccess);
 
 app.use((_req, res, next) => {
   res.locals.assets = getAssetUrls(root, isProd);
@@ -77,13 +108,48 @@ const staticOpts = isProd
   : { maxAge: 0 };
 
 app.use("/public", express.static(path.join(root, "public"), staticOpts));
-app.use("/uploads", express.static(uploadsRoot, { maxAge: 0 }));
+
+/** Session-scoped uploads only — blocks cross-session IDOR via express.static. */
+app.use("/uploads/sessions", (req, res) => {
+  const parts = req.path.split("/").filter(Boolean);
+  const sessionId = parts[0];
+  const rest = parts.slice(1).join("/");
+  if (!isValidSessionId(sessionId) || sessionId !== req.sessionId) {
+    res.status(404).end();
+    return;
+  }
+  if (!rest || rest.includes("..") || path.isAbsolute(rest)) {
+    res.status(404).end();
+    return;
+  }
+  const urlPath = `/uploads/sessions/${sessionId}/${rest}`;
+  if (!isSessionUploadUrl(urlPath, req.sessionId)) {
+    res.status(404).end();
+    return;
+  }
+  const abs = path.resolve(sessionUploadsDir(sessionId), rest);
+  const rootDir = sessionUploadsDir(sessionId);
+  if (!abs.startsWith(rootDir + path.sep) && abs !== rootDir) {
+    res.status(404).end();
+    return;
+  }
+  if (!fs.existsSync(abs) || !fs.statSync(abs).isFile()) {
+    res.status(404).end();
+    return;
+  }
+  res.setHeader("Cache-Control", "private, no-store");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.sendFile(abs);
+});
 
 function siteOrigin(req: Request): string {
   const configured = process.env.SITE_URL?.replace(/\/$/, "");
   if (configured) return configured;
   const proto = (req.get("x-forwarded-proto") || req.protocol || "http").split(",")[0].trim();
-  const host = req.get("x-forwarded-host") || req.get("host") || `localhost:${PORT}`;
+  const trustProxy = Boolean(trustProxyRaw);
+  const host = trustProxy
+    ? req.get("x-forwarded-host") || req.get("host") || `localhost:${PORT}`
+    : req.get("host") || `localhost:${PORT}`;
   return `${proto}://${host}`;
 }
 
@@ -132,6 +198,9 @@ app.get("/", noStoreHtml, (req, res) => {
 });
 
 app.get("/editor", noStoreHtml, (req, res) => {
+  const googleFontsCss = !["0", "false", "off"].includes(
+    (process.env.GOOGLE_FONTS_FETCH || "1").trim().toLowerCase(),
+  );
   res.render("editor", {
     ...seo(siteOrigin(req), {
       title: "Editor — PDF Studio",
@@ -142,6 +211,22 @@ app.get("/editor", noStoreHtml, (req, res) => {
       schemaType: "WebApplication",
     }),
     layout: "editor",
+    googleFontsCss,
+  });
+});
+
+app.get("/unlock", noStoreHtml, (req, res) => {
+  if (!appAccessConfigured()) {
+    res.redirect(302, "/editor");
+    return;
+  }
+  const nextRaw = typeof req.query.next === "string" ? req.query.next : "/editor";
+  const next = nextRaw.startsWith("/") && !nextRaw.startsWith("//") ? nextRaw : "/editor";
+  res.render("unlock", {
+    title: "Unlock — PDF Studio",
+    next,
+    layout: "main",
+    noindex: true,
   });
 });
 
@@ -243,6 +328,11 @@ app.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
 
 app.listen(PORT, HOST, () => {
   audit("info", "server.start", `Listening on http://${HOST}:${PORT}`, {
-    meta: { env: isProd ? "production" : "development", port: PORT },
+    meta: {
+      env: isProd ? "production" : "development",
+      port: PORT,
+      appAccess: appAccessConfigured(),
+      trustProxy: Boolean(trustProxyRaw),
+    },
   });
 });

@@ -20,11 +20,18 @@ function closestPageSize(width: number, height: number): PageSize {
   return best;
 }
 
-/** Resolve a path under the ephemeral OS temp uploads root (images only). */
-export function resolveUploadPath(src: string): string | null {
+/**
+ * Resolve a path under the ephemeral OS temp uploads root.
+ * When `sessionId` is set, the path must live under that session only (IDOR guard).
+ */
+export function resolveUploadPath(src: string, sessionId?: string): string | null {
   if (!src.startsWith("/uploads/")) return null;
   const relative = src.replace(/^\/uploads\//, "");
-  if (!relative || relative.includes("..")) return null;
+  if (!relative || relative.includes("..") || path.isAbsolute(relative)) return null;
+  if (sessionId) {
+    const prefix = `sessions/${sessionId}/`;
+    if (!relative.startsWith(prefix)) return null;
+  }
   const resolved = path.resolve(uploadsRoot, relative);
   if (!resolved.startsWith(uploadsRoot + path.sep) && resolved !== uploadsRoot) return null;
   return resolved;
@@ -40,7 +47,7 @@ export async function importPdfFromBytes(
   bytes: Uint8Array,
   originalName: string,
 ): Promise<PdfDocument> {
-  const src = await PDFDocument.load(bytes, { ignoreEncryption: true });
+  const src = await PDFDocument.load(bytes, { ignoreEncryption: false });
   const pageCount = src.getPageCount();
   const first = src.getPage(0);
   const { width, height } = first.getSize();

@@ -170,6 +170,12 @@ async function fetchGoogleFontBytes(
   }
 }
 
+function googleFontsFetchEnabled(): boolean {
+  const raw = process.env.GOOGLE_FONTS_FETCH?.trim().toLowerCase();
+  if (raw === "0" || raw === "false" || raw === "off") return false;
+  return true;
+}
+
 async function loadFontBytes(
   familyId: string,
   bold: boolean,
@@ -178,9 +184,11 @@ async function loadFontBytes(
   const googleFamily = resolveGoogleFamilyName(familyId);
   if (!googleFamily) return null;
 
-  // Prefer live Google APIs (CSS + gstatic), then bundled @fontsource.
-  const fromGoogle = await fetchGoogleFontBytes(googleFamily, bold, italic);
-  if (fromGoogle) return fromGoogle;
+  // Prefer bundled @fontsource when network fetch is disabled; else Google CSS + gstatic.
+  if (googleFontsFetchEnabled()) {
+    const fromGoogle = await fetchGoogleFontBytes(googleFamily, bold, italic);
+    if (fromGoogle) return fromGoogle;
+  }
 
   const localPath = localFontFilePath(familyId, bold, italic);
   if (!localPath) return null;
@@ -262,17 +270,7 @@ async function loadCustomFontBytes(
       return null;
     }
   }
-  if (
-    (font.url.startsWith("/uploads/") || font.url.startsWith("http")) &&
-    typeof fetch !== "undefined"
-  ) {
-    try {
-      const res = await fetch(font.url);
-      if (res.ok) return new Uint8Array(await res.arrayBuffer());
-    } catch {
-      /* fall through */
-    }
-  }
+  // No arbitrary http(s) fetch (SSRF) — only data: or resolved session disk paths.
   const filePath = resolvePath(font.url);
   if (!filePath) return null;
   try {

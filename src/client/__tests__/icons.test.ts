@@ -42,5 +42,11 @@ describe("iconSvg", () => {
       const svg = iconSvg("not-real" as IconKind, "#000");
       expect(svg).toContain(ICON_PATHS.star);
     });
+
+    it("rejects unsafe colors", () => {
+      const svg = iconSvg("star", '" onload="alert(1)');
+      expect(svg).not.toContain("onload");
+      expect(svg).toContain('fill="#1a1815"');
+    });
   });
 });

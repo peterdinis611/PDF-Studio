@@ -6,6 +6,7 @@ import {
   type PdfImportMode,
   type PdfPage,
 } from "../shared/types.js";
+import { assertPdfBytes } from "../shared/pdfMagic.js";
 import { uid } from "./factories.js";
 import { openPdfJsDocument } from "./pdfJsDocument.js";
 import { extractEditablePages } from "./pdfTextExtract.js";
@@ -126,7 +127,8 @@ export async function importPdfInBrowser(
   report("Reading PDF…");
   const buffer = await file.arrayBuffer();
   const bytes = new Uint8Array(buffer);
-  const src = await PDFDocument.load(bytes, { ignoreEncryption: true });
+  assertPdfBytes(bytes);
+  const src = await PDFDocument.load(bytes, { ignoreEncryption: false });
   const pageCount = src.getPageCount();
   if (!pageCount) throw new Error("PDF has no pages");
 

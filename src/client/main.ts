@@ -84,7 +84,8 @@ import {
   type LibraryCategory,
   type LibraryItem,
 } from "./library.js";
-import { apiFetch, getSessionId, storeGet, storeSet } from "./session.js";
+import { apiFetch, ensureSession, storeGet, storeSet } from "./session.js";
+import { escapeAttr, safeCssColor } from "../shared/security.js";
 import {
   bytesToBase64,
   clearPersistedImportedPdf,
@@ -836,7 +837,7 @@ function pdfEditor() {
     },
 
     async init() {
-      getSessionId();
+      await ensureSession();
       // Warm EmbedPDF / PDFium before the user imports a PDF
       preloadEmbedPdfEngine();
       this.canvasUnderlayScale = recommendedCanvasUnderlayScale(this.zoom || 0.85);
@@ -1953,7 +1954,7 @@ function pdfEditor() {
       try {
         const buf = await file.arrayBuffer();
         const { PDFDocument } = await import("pdf-lib");
-        const src = await PDFDocument.load(buf, { ignoreEncryption: true });
+        const src = await PDFDocument.load(buf, { ignoreEncryption: false });
         const count = src.getPageCount();
         const range = prompt(
           `Pages to merge from “${file.name}” (1–${count}), e.g. 1-3 or leave blank for all`,
@@ -2806,16 +2807,27 @@ function pdfEditor() {
           el.type === "text" && el.rich
             ? richHtmlToPlainText(el.content).slice(0, 28)
             : el.content.slice(0, 28);
-        return `<span style="font-size:${el.fontSize}px;color:${el.color};background:${el.type === "sticky" ? el.fill : "transparent"}">${escapeHtml(raw)}</span>`;
+        const color = escapeAttr(safeCssColor(el.color));
+        const bg =
+          el.type === "sticky" ? escapeAttr(safeCssColor(el.fill, "#fef3c7")) : "transparent";
+        const size = Number.isFinite(el.fontSize) ? Math.max(6, Math.min(72, el.fontSize)) : 12;
+        return `<span style="font-size:${size}px;color:${color};background:${bg}">${escapeHtml(raw)}</span>`;
       }
       if (el.type === "image" || el.type === "signature") {
-        return `<img src="${el.src}" style="width:100%;height:100%;object-fit:contain" />`;
+        const src = el.src.startsWith("data:image/") || el.src.startsWith("/uploads/")
+          ? escapeAttr(el.src)
+          : "";
+        if (!src) return "";
+        return `<img src="${src}" alt="" style="width:100%;height:100%;object-fit:contain" />`;
       }
       if (el.type === "line" || el.type === "divider" || el.type === "arrow") {
-        return `<svg width="100%" height="100%" style="overflow:visible"><line x1="0" y1="50%" x2="100%" y2="50%" stroke="${"stroke" in el ? el.stroke : "#333"}" stroke-width="2"/></svg>`;
+        const stroke = escapeAttr(
+          safeCssColor("stroke" in el ? el.stroke : "#333", "#333"),
+        );
+        return `<svg width="100%" height="100%" style="overflow:visible"><line x1="0" y1="50%" x2="100%" y2="50%" stroke="${stroke}" stroke-width="2"/></svg>`;
       }
       if (el.type === "badge" || el.type === "stamp") {
-        return `<span style="color:${el.color};font-size:10px;font-weight:bold">${escapeHtml(el.label)}</span>`;
+        return `<span style="color:${escapeAttr(safeCssColor(el.color))};font-size:10px;font-weight:bold">${escapeHtml(el.label)}</span>`;
       }
       if (el.type === "checkbox" || el.type === "formCheck") {
         return `<span style="font-size:10px">${"checked" in el && el.checked ? "☑" : "☐"} ${escapeHtml(("label" in el ? el.label : "").slice(0, 16))}</span>`;
@@ -2830,8 +2842,9 @@ function pdfEditor() {
         return `<div style="width:100%;height:100%;background:#e4ddd1;border:1px solid #a39a8e"></div>`;
       }
       if (el.type === "rect" || el.type === "ellipse") {
-        const radius = el.type === "ellipse" ? "50%" : `${el.cornerRadius || 0}px`;
-        return `<div style="width:100%;height:100%;background:${el.fill};border-radius:${radius}"></div>`;
+        const radius = el.type === "ellipse" ? "50%" : `${Math.max(0, Math.min(64, el.cornerRadius || 0))}px`;
+        const fill = escapeAttr(safeCssColor(el.fill, "#e4ddd1"));
+        return `<div style="width:100%;height:100%;background:${fill};border-radius:${radius}"></div>`;
       }
       return "";
     },
@@ -4732,8 +4745,6 @@ function pdfEditor() {
   };
 }
 
-const AUDIT_TOKEN_KEY = "pdf-studio-audit-token";
-
 type AuditLogRow = {
   id: string;
   ts: string;
@@ -4784,12 +4795,10 @@ function auditLogsPage(opts: { locked: boolean; tokenRequired: boolean }) {
         this.theme = savedTheme;
         document.documentElement.setAttribute("data-theme", savedTheme);
       }
-      this.token = sessionStorage.getItem(AUDIT_TOKEN_KEY) || "";
+      // Token stays in memory only for unlock; session uses HttpOnly cookie after auth.
       if (!this.locked) {
         void this.load();
         this.startAutoRefresh();
-      } else if (this.token) {
-        void this.unlock();
       }
     },
 
@@ -4811,9 +4820,8 @@ function auditLogsPage(opts: { locked: boolean; tokenRequired: boolean }) {
     },
 
     headers(): HeadersInit {
-      const headers: Record<string, string> = {};
-      if (this.token) headers["X-Audit-Token"] = this.token;
-      return headers;
+      // Prefer HttpOnly cookie set by /api/audit-auth; header only during unlock POST.
+      return {};
     },
 
     select(id: string) {
@@ -4864,8 +4872,24 @@ function auditLogsPage(opts: { locked: boolean; tokenRequired: boolean }) {
         this.error = "Enter the audit token.";
         return;
       }
-      sessionStorage.setItem(AUDIT_TOKEN_KEY, this.token.trim());
-      this.token = this.token.trim();
+      const trimmed = this.token.trim();
+      try {
+        const authRes = await fetch("/api/audit-auth", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ token: trimmed }),
+        });
+        if (!authRes.ok) {
+          this.error = "Invalid or missing audit token.";
+          return;
+        }
+      } catch {
+        this.error = "Network error unlocking audit logs.";
+        return;
+      }
+      // Drop plaintext token from Alpine state after HttpOnly cookie is set.
+      this.token = "";
       const ok = await this.load();
       if (ok) {
         this.locked = false;

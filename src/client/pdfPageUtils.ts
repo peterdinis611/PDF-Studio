@@ -26,7 +26,7 @@ export async function mergePdfFileIntoDoc(
   options: MergePdfOptions = {},
 ): Promise<PdfDocument> {
   const incoming = new Uint8Array(await file.arrayBuffer());
-  const addDoc = await PDFDocument.load(incoming, { ignoreEncryption: true });
+  const addDoc = await PDFDocument.load(incoming, { ignoreEncryption: false });
   const total = addDoc.getPageCount();
   if (!total) throw new Error("PDF has no pages");
 
@@ -40,7 +40,7 @@ export async function mergePdfFileIntoDoc(
   let baseOffset = 0;
 
   if (existingBytes) {
-    const base = await PDFDocument.load(existingBytes, { ignoreEncryption: true });
+    const base = await PDFDocument.load(existingBytes, { ignoreEncryption: false });
     const basePages = await outPdf.copyPages(base, base.getPageIndices());
     for (const p of basePages) outPdf.addPage(p);
     baseOffset = base.getPageCount();
@@ -113,7 +113,7 @@ export async function extractPagesToPdfBytes(
   const out = await PDFDocument.create();
 
   if (session && doc.importedPdf?.mode !== "editable") {
-    const src = await PDFDocument.load(session, { ignoreEncryption: true });
+    const src = await PDFDocument.load(session, { ignoreEncryption: false });
     const sourceIndices: number[] = [];
     for (const i of indices) {
       const page = doc.pages[i];
@@ -168,7 +168,7 @@ export async function syncSessionPdfToStudioPages(doc: PdfDocument): Promise<Pdf
   const hasSource = doc.pages.some((p) => typeof p.sourcePageIndex === "number");
   if (!hasSource) return doc;
 
-  const src = await PDFDocument.load(session, { ignoreEncryption: true });
+  const src = await PDFDocument.load(session, { ignoreEncryption: false });
   const out = await PDFDocument.create();
   const pages = doc.pages.map((p) => structuredClone(p) as PdfPage);
   let nextIndex = 0;

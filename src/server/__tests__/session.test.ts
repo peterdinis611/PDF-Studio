@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import {
   ensureSessionDirs,
+  isSessionUploadUrl,
   pruneExpiredUploads,
   sessionPublicUrl,
   sessionUploadsDir,
@@ -17,6 +18,19 @@ describe("sessionPublicUrl", () => {
         "/uploads/sessions/abc/fonts/f.ttf",
       );
     });
+  });
+});
+
+describe("isSessionUploadUrl", () => {
+  const sid = "11111111-1111-4111-8111-111111111111";
+
+  it("accepts paths under the session", () => {
+    expect(isSessionUploadUrl(`/uploads/sessions/${sid}/a.png`, sid)).toBe(true);
+  });
+
+  it("rejects other sessions and traversal", () => {
+    expect(isSessionUploadUrl("/uploads/sessions/other/a.png", sid)).toBe(false);
+    expect(isSessionUploadUrl(`/uploads/sessions/${sid}/../x`, sid)).toBe(false);
   });
 });
 

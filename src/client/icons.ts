@@ -1,4 +1,5 @@
 import type { IconKind } from "../shared/types.js";
+import { escapeAttr, safeCssColor } from "../shared/security.js";
 
 /** Simple SVG path snippets in 24×24 viewBox for canvas preview */
 export const ICON_PATHS: Record<IconKind, string> = {
@@ -25,6 +26,8 @@ export const ICON_PATHS: Record<IconKind, string> = {
 
 export function iconSvg(icon: IconKind, color: string, size = 24): string {
   const d = ICON_PATHS[icon] ?? ICON_PATHS.star;
+  const safeColor = escapeAttr(safeCssColor(color));
+  const safeSize = Number.isFinite(size) ? Math.max(1, Math.min(512, Math.round(size))) : 24;
   const strokeIcons: IconKind[] = [
     "check",
     "x",
@@ -39,7 +42,7 @@ export function iconSvg(icon: IconKind, color: string, size = 24): string {
     "image",
   ];
   if (strokeIcons.includes(icon)) {
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${safeSize}" height="${safeSize}" viewBox="0 0 24 24" fill="none" stroke="${safeColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="${color}"><path d="${d}"/></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${safeSize}" height="${safeSize}" viewBox="0 0 24 24" fill="${safeColor}"><path d="${d}"/></svg>`;
 }

@@ -103,20 +103,8 @@
     <!-- Favicons -->
     {{> favicon}}
 
-    <!-- Theme -->
-    <script>
-      (function () {
-        var t = localStorage.getItem("pdf-studio-theme");
-
-        if (t !== "light" && t !== "dark") {
-          t = window.matchMedia("(prefers-color-scheme: light)").matches
-            ? "light"
-            : "dark";
-        }
-
-        document.documentElement.setAttribute("data-theme", t);
-      })();
-    </script>
+    <!-- Theme (external — keeps CSP script-src free of unsafe-inline) -->
+    <script src="/public/js/theme-boot.js"></script>
 
     {{#if newsprint}}
 
@@ -160,19 +148,9 @@
     <!-- CSS -->
     <link rel="stylesheet" href="{{assets.css}}" />
 
-    <!-- Structured data -->
+    <!-- Structured data (ld+json is not executed as script; keep out of script-src inline) -->
     {{#if jsonLd}}
     <script type="application/ld+json">{{{jsonLd}}}</script>
-    {{else}}
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "WebSite",
-        "name": "PDF Studio",
-        "url": "{{siteUrl}}",
-        "description": "{{description}}"
-      }
-    </script>
     {{/if}}
   </head>
 

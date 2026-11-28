@@ -49,4 +49,21 @@ describe("sanitizeRichHtml", () => {
     expect(html).not.toContain("onclick");
     expect(html).toContain("ok");
   });
+
+  it("strips svg/iframe and javascript hrefs", () => {
+    const html = sanitizeRichHtml(
+      '<svg/onload=alert(1)></svg><iframe src="x"></iframe><a href="javascript:alert(1)">x</a><p>safe</p>',
+    );
+    expect(html).not.toMatch(/svg|iframe|javascript:/i);
+    expect(html).toContain("safe");
+  });
+
+  it("keeps safe rich text and color spans", () => {
+    const html = sanitizeRichHtml(
+      '<h1>Title</h1><p>Hi <strong>there</strong></p><span style="color: #b0281b">accent</span>',
+    );
+    expect(html).toContain("<h1>");
+    expect(html).toContain("<strong>");
+    expect(html).toMatch(/color:\s*#b0281b/i);
+  });
 });

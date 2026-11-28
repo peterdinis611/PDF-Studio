@@ -10,6 +10,7 @@ export const uploadsRoot = path.join(os.tmpdir(), "pdf-studio-uploads");
 
 /** Session folders older than this are deleted on startup / periodic prune. */
 const UPLOAD_TTL_MS = 24 * 60 * 60 * 1000;
+const COOKIE_MAX_AGE_S = 24 * 60 * 60;
 
 declare global {
   namespace Express {
@@ -30,6 +31,24 @@ function parseCookie(header: string | undefined): Record<string, string> {
     if (key) out[key] = decodeURIComponent(val);
   }
   return out;
+}
+
+function wantsSecureCookie(req: Request): boolean {
+  if (process.env.NODE_ENV === "production") return true;
+  const proto = (req.get("x-forwarded-proto") || req.protocol || "").split(",")[0].trim();
+  return proto === "https";
+}
+
+export function buildSessionCookie(sessionId: string, req: Request): string {
+  const parts = [
+    `${SESSION_COOKIE}=${sessionId}`,
+    "Path=/",
+    "SameSite=Lax",
+    "HttpOnly",
+    `Max-Age=${COOKIE_MAX_AGE_S}`,
+  ];
+  if (wantsSecureCookie(req)) parts.push("Secure");
+  return parts.join("; ");
 }
 
 export function sessionUploadsDir(sessionId: string): string {
@@ -56,6 +75,13 @@ export function sessionPublicUrl(
   return `/uploads/sessions/${sessionId}/${filename}`;
 }
 
+/** True when `src` is an upload path belonging to `sessionId`. */
+export function isSessionUploadUrl(src: string, sessionId: string): boolean {
+  if (!isValidSessionId(sessionId)) return false;
+  const prefix = `/uploads/sessions/${sessionId}/`;
+  return src.startsWith(prefix) && !src.includes("..");
+}
+
 /** Remove expired session upload dirs so deploys don't accumulate files. */
 export function pruneExpiredUploads(maxAgeMs = UPLOAD_TTL_MS): void {
   const sessionsRoot = path.join(uploadsRoot, "sessions");
@@ -76,24 +102,19 @@ export function pruneExpiredUploads(maxAgeMs = UPLOAD_TTL_MS): void {
   }
 }
 
-/** Attach anonymous session id (no login). Isolates uploads between browsers/tabs. */
+/**
+ * Attach anonymous session id (no login).
+ * Server-minted only — client-chosen UUIDs are ignored (anti-fixation).
+ * Cookie is HttpOnly (+ Secure in HTTPS/prod); API clients also get the id in JSON / header echo.
+ */
 export function sessionMiddleware(req: Request, res: Response, next: NextFunction): void {
-  const header = req.get(SESSION_HEADER);
   const cookie = parseCookie(req.headers.cookie)[SESSION_COOKIE];
+  const sessionId = isValidSessionId(cookie) ? cookie : randomUUID();
 
-  // Prefer client header (tab-scoped). Avoid minting a shared cookie on HTML navigations
-  // so two tabs don't get locked to the same workspace.
-  let sessionId: string;
-  if (isValidSessionId(header)) {
-    sessionId = header;
-    if (cookie !== sessionId) {
-      res.setHeader("Set-Cookie", `${SESSION_COOKIE}=${sessionId}; Path=/; SameSite=Lax; HttpOnly`);
-    }
-  } else if (isValidSessionId(cookie)) {
-    sessionId = cookie;
-  } else {
-    sessionId = randomUUID();
-  }
+  // Always (re)issue HttpOnly cookie — refreshes Max-Age / Secure; never trusts client UUID minting.
+  res.setHeader("Set-Cookie", buildSessionCookie(sessionId, req));
+  // Echo for sessionStorage mirror (not a privilege — cookie is authoritative).
+  res.setHeader(SESSION_HEADER, sessionId);
 
   req.sessionId = sessionId;
   ensureSessionDirs(sessionId);

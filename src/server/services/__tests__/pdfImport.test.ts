@@ -9,6 +9,12 @@ describe("resolveUploadPath", () => {
       const resolved = resolveUploadPath("/uploads/sessions/abc/file.png");
       expect(resolved).toBe(path.resolve(uploadsRoot, "sessions/abc/file.png"));
     });
+
+    it("scopes paths to a session id when provided", () => {
+      const sid = "11111111-1111-4111-8111-111111111111";
+      expect(resolveUploadPath(`/uploads/sessions/${sid}/a.png`, sid)).toContain(sid);
+      expect(resolveUploadPath("/uploads/sessions/other/a.png", sid)).toBeNull();
+    });
   });
 
   describe("negative", () => {
