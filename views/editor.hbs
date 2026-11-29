@@ -30,7 +30,7 @@
 
   <footer class="status-bar">
     <div class="flex min-w-0 items-center gap-1.5 overflow-hidden sm:gap-2">
-      <div class="status-page-nav shrink-0" role="navigation" aria-label="Page">
+      <nav class="status-page-nav shrink-0" aria-label="Page">
         <button
           type="button"
           class="status-page-btn"
@@ -61,7 +61,7 @@
           title="Add page"
           aria-label="Add page"
         >+</button>
-      </div>
+      </nav>
       <span
         class="status-chip accent hidden truncate sm:inline-flex"
         x-show="doc.importedPdf && hasSessionPdf()"
@@ -103,7 +103,7 @@
     </div>
   </footer>
 
-  <div
+  <p
     x-show="toast"
     x-cloak
     x-transition.opacity.duration.200ms
@@ -111,7 +111,7 @@
     aria-live="polite"
     class="pointer-events-none fixed bottom-20 left-1/2 z-80 max-w-[min(90vw,28rem)] -translate-x-1/2 rounded-full border border-slate-line bg-rail/95 px-4 py-2 text-center text-xs font-medium text-fg shadow-lg backdrop-blur-sm sm:bottom-24"
     x-text="toast"
-  ></div>
+  ></p>
 
   <input type="file" accept="image/png,image/jpeg" class="hidden" x-ref="imageInput" @change="onImageSelected($event)" />
   <input type="file" accept="image/png,image/jpeg" class="hidden" x-ref="signatureFileInput" @change="onSignatureFileSelected($event)" />

@@ -3,9 +3,9 @@
   data-tour="inspector"
   :aria-hidden="isCompact && !showInspectorPanel"
 >
-  <div class="border-b border-slate-line px-3 py-3">
+  <header class="border-b border-slate-line px-3 py-3">
     <div class="flex items-center justify-between gap-2">
-      <span class="text-xs font-semibold tracking-wide text-fg">Properties</span>
+      <h2 class="text-xs font-semibold tracking-wide text-fg">Properties</h2>
       <div class="flex min-w-0 items-center gap-1.5">
         <span class="truncate rounded-md bg-slate-hover px-1.5 py-0.5 font-mono text-[10px] uppercase text-slate-muted" x-show="selected" x-text="selected?.type"></span>
         <button
@@ -21,7 +21,7 @@
         </button>
       </div>
     </div>
-  </div>
+  </header>
 
   <div class="flex-1 space-y-4 overflow-y-auto p-3">
     <div
@@ -33,7 +33,7 @@
     </div>
 
     <div x-show="selected" class="space-y-4">
-      <p class="inspector-section">Layout</p>
+      <h3 class="inspector-section">Layout</h3>
       <div class="grid grid-cols-2 gap-2" x-show="!drag || drag.mode === 'pan'">
         <div>
           <label class="panel-label">X</label>
@@ -70,7 +70,7 @@
         </div>
       </div>
 
-      <p class="inspector-section">Appearance</p>
+      <h3 class="inspector-section">Appearance</h3>
       <div>
         <label class="panel-label">Opacity</label>
         <input
@@ -97,7 +97,7 @@
 
       <template x-if="selected?.type === 'text'">
         <div class="space-y-3">
-          <p class="inspector-section">Typography</p>
+          <h3 class="inspector-section">Typography</h3>
           <div>
             <label class="panel-label">Content</label>
             <textarea

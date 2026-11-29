@@ -1,5 +1,5 @@
-<section class="relative flex min-w-0 flex-1 flex-col">
-  <div
+<section class="relative flex min-w-0 flex-1 flex-col" aria-label="Canvas">
+  <aside
     x-show="pdfNeedsReattach()"
     x-cloak
     class="pointer-events-auto absolute left-1/2 top-4 z-40 flex max-w-[min(92vw,28rem)] -translate-x-1/2 flex-col items-center gap-2 rounded-2xl border border-accent/30 bg-rail/95 px-4 py-3 text-center shadow-page backdrop-blur-md sm:flex-row sm:text-left"
@@ -11,14 +11,15 @@
     <button type="button" class="btn-primary shrink-0 px-3 py-1.5 text-xs" @click="requestPdfReattach()">
       Re-attach PDF
     </button>
-  </div>
+  </aside>
 
-  <div
+  <form
     x-show="commentPlacement"
     x-cloak
     class="pointer-events-auto absolute left-1/2 top-16 z-40 w-[min(92vw,20rem)] -translate-x-1/2 rounded-2xl border border-slate-line bg-rail/95 p-3 shadow-page backdrop-blur-md"
     role="dialog"
     aria-label="Add comment"
+    @submit.prevent="submitCommentDraft()"
   >
     <label class="panel-label" for="comment-draft">Comment</label>
     <textarea
@@ -33,17 +34,17 @@
     ></textarea>
     <div class="mt-2 flex justify-end gap-1.5">
       <button type="button" class="btn-ghost text-xs" @click="cancelCommentDraft()">Cancel</button>
-      <button type="button" class="btn-primary text-xs" @click="submitCommentDraft()">Add</button>
+      <button type="submit" class="btn-primary text-xs">Add</button>
     </div>
-  </div>
+  </form>
 
-  <div
+  <p
     x-show="placeHint || editingMaster"
     x-transition.opacity.duration.200ms
     class="place-banner pointer-events-none absolute left-1/2 top-4 z-30 -translate-x-1/2 rounded-full border border-accent/25 bg-rail/95 px-4 py-1.5 text-xs font-medium text-accent-soft shadow-page backdrop-blur-md"
     :class="pdfNeedsReattach() || commentPlacement ? 'top-24' : ''"
     x-text="editingMaster ? ('Editing master ' + masterZone + ' · Esc to exit') : 'Click the page to place · Esc to cancel'"
-  ></div>
+  ></p>
 
   <div
     class="canvas-workspace relative flex flex-1 overflow-hidden"
@@ -54,7 +55,7 @@
     @dragleave.prevent="canvasPdfDragOver = false"
     @drop.prevent="onCanvasPdfDrop($event)"
   >
-    <div x-show="canvasPdfDragOver" x-cloak class="canvas-drop-hint">Drop PDF to import</div>
+    <p x-show="canvasPdfDragOver" x-cloak class="canvas-drop-hint">Drop PDF to import</p>
     <div x-show="showRulers && !isCompact" class="ruler-h absolute left-8 top-0 z-10 right-0" @mousedown="addGuideFromRuler('y', $event)" title="Drag for horizontal guide"></div>
     <div x-show="showRulers && !isCompact" class="ruler-v absolute left-0 top-8 z-10 bottom-0" @mousedown="addGuideFromRuler('x', $event)" title="Drag for vertical guide"></div>
 
@@ -68,7 +69,7 @@
       @mousedown="onCanvasBackground($event)"
     >
       <template x-if="multiPageScroll">
-        <div class="page-stack">
+        <nav class="page-stack" aria-label="Page overview">
           <p class="page-stack-hint">Scroll overview · click a sheet to edit below</p>
           <template x-for="(page, pIndex) in doc.pages" :key="'stack-' + page.id">
             <button
@@ -90,10 +91,11 @@
               <span class="page-stack-badge" x-text="pIndex + 1"></span>
             </button>
           </template>
-        </div>
+        </nav>
       </template>
-      <div
+      <article
         class="page-surface relative shrink-0"
+        aria-label="Document page"
         :class="tool === 'place' ? 'ring-2 ring-accent/40 ring-offset-4 ring-offset-[rgb(var(--rgb-canvas))]' : ''"
         :style="pageStyle"
         @mousedown="onPageMouseDown($event)"
@@ -470,7 +472,7 @@
           x-transition.opacity.duration.200ms
           class="canvas-empty"
         >
-          <p class="canvas-empty-title">Start with a building block</p>
+          <h2 class="canvas-empty-title">Start with a building block</h2>
           <p class="canvas-empty-copy">Click the page with a tool, or pick from Insert.</p>
           <div class="canvas-empty-actions">
             <button type="button" class="canvas-empty-btn" @click="tool = 'text'; placeHint = false; pendingLibraryKind = null">
@@ -495,7 +497,7 @@
 
         {{!-- Comments --}}
         <template x-for="c in pageComments" :key="c.id">
-          <div
+          <article
             class="absolute z-40 max-w-40 rounded-md border px-2 py-1 text-[10px] shadow-xs"
             :class="c.resolved ? 'border-slate-line bg-slate-panel/90 text-slate-muted' : 'border-amber-500/50 bg-amber-50 text-amber-950'"
             :style="`left:${c.x * zoom}px; top:${c.y * zoom}px`"
@@ -506,9 +508,9 @@
               <button type="button" class="underline" @click.stop="toggleCommentResolved(c.id)" x-text="c.resolved ? 'Reopen' : 'Resolve'"></button>
               <button type="button" class="underline" @click.stop="deleteComment(c.id)">Delete</button>
             </div>
-          </div>
+          </article>
         </template>
-      </div>
+      </article>
     </div>
 
     {{!-- Compositor dock: history · draw · markup · insert · page · zoom · arrange · more --}}
@@ -586,7 +588,7 @@
 
           <span class="dock-sep"></span>
 
-          <div class="dock-page-nav" role="navigation" aria-label="Page">
+          <nav class="dock-page-nav" aria-label="Page">
             <button type="button" class="dock-btn" @click="prevPage()" :disabled="activePageIndex <= 0" title="Previous page" aria-label="Previous page">
               <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
             </button>
@@ -609,7 +611,7 @@
             <button type="button" class="dock-btn hidden sm:flex" @click="addPage()" title="Add page" aria-label="Add page">
               <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14" /></svg>
             </button>
-          </div>
+          </nav>
 
           <span class="dock-sep hidden sm:block"></span>
 
@@ -680,7 +682,7 @@
             >
               <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" d="M6 12h.01M12 12h.01M18 12h.01" /></svg>
             </button>
-            <div
+            <menu
               x-show="dockMoreOpen"
               x-cloak
               x-transition.opacity.duration.120ms
@@ -688,13 +690,13 @@
               class="dock-more-menu"
               role="menu"
             >
-              <p class="dock-more-label">Insert</p>
+              <h3 class="dock-more-label">Insert</h3>
               <button type="button" class="dock-more-item" role="menuitem" @click="dockMoreOpen = false; insertFormField('formText')">Text field</button>
               <button type="button" class="dock-more-item" role="menuitem" @click="dockMoreOpen = false; insertFormField('formCheck')">Checkbox</button>
               <button type="button" class="dock-more-item" role="menuitem" @click="dockMoreOpen = false; insertFormField('formSelect')">Dropdown</button>
               <button type="button" class="dock-more-item sm:hidden" role="menuitem" @click="dockMoreOpen = false; addPage()">Add page</button>
 
-              <p class="dock-more-label">Arrange</p>
+              <h3 class="dock-more-label">Arrange</h3>
               <button type="button" class="dock-more-item" role="menuitem" :disabled="selectedIds.length < 2" @click="dockMoreOpen = false; groupSelected()">Group (⌘G)</button>
               <button type="button" class="dock-more-item" role="menuitem" :disabled="!selectedIds.length" @click="dockMoreOpen = false; ungroupSelected()">Ungroup (⌘⇧G)</button>
               <button type="button" class="dock-more-item" role="menuitem" :disabled="selectedIds.length < 3" @click="dockMoreOpen = false; distributeSelected('horizontal')">Distribute horizontally</button>
@@ -703,14 +705,14 @@
               <button type="button" class="dock-more-item" role="menuitem" :disabled="!selectedIds.length" @click="dockMoreOpen = false; bringForward()">Bring forward</button>
               <button type="button" class="dock-more-item" role="menuitem" :disabled="!selectedIds.length" @click="dockMoreOpen = false; sendBackward()">Send backward</button>
 
-              <p class="dock-more-label">Page &amp; view</p>
+              <h3 class="dock-more-label">Page &amp; view</h3>
               <button type="button" class="dock-more-item" role="menuitem" @click="dockMoreOpen = false; rotateActivePage(90)">Rotate page 90°</button>
               <button type="button" class="dock-more-item" role="menuitem" @click="dockMoreOpen = false; fitWidth()">Fit width</button>
               <button type="button" class="dock-more-item" role="menuitem" @click="dockMoreOpen = false; fitPage()">Fit page</button>
               <button type="button" class="dock-more-item" role="menuitem" @click="dockMoreOpen = false; setTool('ellipse')">Ellipse (O)</button>
               <button type="button" class="dock-more-item" role="menuitem" @click="dockMoreOpen = false; setTool('underline')">Underline (U)</button>
               <button type="button" class="dock-more-item" role="menuitem" @click="dockMoreOpen = false; setTool('strike')">Strikethrough (K)</button>
-            </div>
+            </menu>
           </div>
         </div>
       </div>

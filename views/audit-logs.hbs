@@ -47,7 +47,7 @@
   </div>
 
   {{!-- Main console --}}
-  <div class="relative z-10 flex min-h-0 flex-1 flex-col" x-show="!locked" x-cloak>
+  <main class="relative z-10 flex min-h-0 flex-1 flex-col" x-show="!locked" x-cloak>
     <div class="shrink-0 space-y-3 border-b border-slate-line/60 px-4 py-3 md:px-6">
       <div class="flex flex-wrap items-center gap-1.5">
         <button type="button" class="audit-pill" :class="level === '' && 'is-on'" @click="setLevel('')">
@@ -76,12 +76,12 @@
       </div>
 
       <div class="flex flex-wrap gap-2">
-        <div class="relative min-w-48 flex-1">
+        <search class="relative min-w-48 flex-1">
           <svg class="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.3-4.3m1.3-5.2a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z" />
           </svg>
-          <input type="search" class="audit-input w-full py-1.5 pl-8 text-xs" placeholder="Filter message, action, IP, session…" x-model="q" @input="load()" />
-        </div>
+          <input type="search" class="audit-input w-full py-1.5 pl-8 text-xs" placeholder="Filter message, action, IP, session…" x-model="q" @input="load()" aria-label="Filter audit events" />
+        </search>
         <select class="audit-input py-1.5 text-xs" x-model="action" @change="load()">
           <option value="">All actions</option>
           <option value="pdf.export">pdf.export</option>
@@ -217,7 +217,7 @@
       </div>
       <span class="font-mono text-[10px] text-slate-muted">localhost audit</span>
     </footer>
-  </div>
+  </main>
 
   {{!-- Mobile sheet --}}
   <div class="fixed inset-0 z-40 lg:hidden" x-show="!locked && selectedId" x-cloak x-transition.opacity>
